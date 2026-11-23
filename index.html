@@ -18,7 +18,7 @@
 })();
 window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};
 </script>
-<script defer src="/_vercel/insights/script.js"></script>
+<script>if(location.protocol.indexOf('http')===0){var s=document.createElement('script');s.defer=true;s.src='/_vercel/insights/script.js';document.head.appendChild(s);}</script>
 <meta name="description" content="Karthikeya Bellana (Karthi), Computer Science student at GITAM University building AI agents, secure web apps and backends in Python. Open to internships and graduate roles.">
 <meta name="author" content="Karthikeya Bellana">
 <meta name="theme-color" content="#050B09">
@@ -1219,7 +1219,7 @@ hScrub.addEventListener('input',function(){ hellPlaying=false; hPlay.textContent
 
 renderLords();
 // on Vercel, the same data is served by /api/scorecard; use it when it is there
-try{
+if(location.protocol.indexOf('http')===0) try{
   fetch('/api/scorecard',{cache:'no-store'}).then(function(r){
     var ct=r.headers.get('content-type')||''; return (r.ok && ct.indexOf('json')>-1) ? r.json() : null;
   }).then(function(d){
