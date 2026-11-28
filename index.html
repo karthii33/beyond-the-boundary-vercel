@@ -1758,57 +1758,221 @@ function updateArms(t){
 }
 updateArms(0);
 
-// ---------- THE BATTER: Karthi, India, 33 ----------
-function drawJersey(g,w,h){
-  g.fillStyle='#f5f2e8'; g.fillRect(0,0,w,h);
-  noise(g,w,h,4000,.03,'0,0,0');
-  // back (u = .25): name and number
-  g.fillStyle='#14306b'; g.textAlign='center'; g.textBaseline='alphabetic';
-  g.font='800 78px "Barlow Condensed", "Arial Narrow", sans-serif'; g.fillText('KARTHI', w*.25, h*.31);
-  g.font='900 170px "Big Shoulders Display", Impact, sans-serif'; g.fillText('33', w*.25, h*.65);
-  // front (u = .75): INDIA across the chest, a small crest
-  g.font='800 46px "Barlow Condensed", "Arial Narrow", sans-serif'; g.fillText('INDIA', w*.75, h*.33);
-  g.fillStyle='#ff9933'; g.fillRect(w*.75-60,h*.37,40,6); g.fillStyle='#ffffff'; g.fillRect(w*.75-20,h*.37,40,6); g.fillStyle='#138808'; g.fillRect(w*.75+20,h*.37,40,6);
-  // collar trim
-  g.fillStyle='#14306b'; g.fillRect(0,h*.06,w,8);
+// ---------- CRICKETERS: one anatomical rig, dressed per role (batters, England fielders, keeper, umpires) ----------
+// jerseys: name and number on the back (u = .25), team across the chest (u = .75)
+var JERSEYS=[];
+function jerseyTex(o){
+  function draw(g,w,h){
+    g.clearRect(0,0,w,h); g.fillStyle=o.bg||'#f5f2e8'; g.fillRect(0,0,w,h); noise(g,w,h,4000,.03,'0,0,0');
+    g.fillStyle=o.ink; g.textAlign='center'; g.textBaseline='alphabetic';
+    if(o.name){ g.font='800 78px "Barlow Condensed", "Arial Narrow", sans-serif'; g.fillText(o.name, w*.25, h*.31); }
+    if(o.num){ g.font='900 170px "Big Shoulders Display", Impact, sans-serif'; g.fillText(o.num, w*.25, o.name?h*.65:h*.55); }
+    if(o.team){ g.font='800 46px "Barlow Condensed", "Arial Narrow", sans-serif'; g.fillText(o.team, w*.75, h*.33); }
+    (o.bars||[]).forEach(function(c,k,a){ g.fillStyle=c; g.fillRect(w*.75-60+k*120/a.length,h*.37,120/a.length,6); });
+    g.fillStyle=o.trim||o.ink; g.fillRect(0,h*.06,w,8); if(o.trim2){ g.fillStyle=o.trim2; g.fillRect(0,h*.06+8,w,4); }
+  }
+  var t=canvasTex(1024,512,draw); JERSEYS.push({t:t,draw:draw}); return t;
 }
-var jerseyTex=canvasTex(1024,512,drawJersey);
-if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){ var c=jerseyTex.image, g=c.getContext('2d'); g.clearRect(0,0,c.width,c.height); drawJersey(g,c.width,c.height); jerseyTex.needsUpdate=true; });
-var batMats={
-  shirt:std({map:jerseyTex,roughness:.8}), whites:std({color:0xf4f1e6,roughness:.8}), pad:std({color:0xffffff,roughness:.55}),
-  skin:std({color:0x8a5a3c,roughness:.6}), navy:std({color:0x16264f,roughness:.3,metalness:.25}), grille:std({color:0xa7adb3,metalness:.85,roughness:.3}),
-  glove:std({color:0xf7f7f7,roughness:.6}), gloveTrim:std({color:0x1d4fa3,roughness:.5}), shoe:std({color:0xf2f2f2,roughness:.5}), willow:std({color:0xe6c890,roughness:.55}), grip:std({color:0x111111,roughness:.9})
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){ JERSEYS.forEach(function(j){ var c=j.t.image; j.draw(c.getContext('2d'),c.width,c.height); j.t.needsUpdate=true; }); });
+
+// ---- textures for the kit ----
+function clothTexOf(base){ var t=canvasTex(128,128,function(g,w,h){ g.fillStyle=base; g.fillRect(0,0,w,h); for(var y=0;y<h;y+=2){ g.fillStyle='rgba(0,0,0,'+(.02+Math.random()*.025)+')'; g.fillRect(0,y,w,1); } for(var x=0;x<w;x+=2){ g.fillStyle='rgba(255,255,255,'+(Math.random()*.04)+')'; g.fillRect(x,0,1,h); } noise(g,w,h,500,.05,'60,50,40'); }); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(3,3); return t; }
+var clothTex=clothTexOf('#f3f0e6');
+var willowTex=canvasTex(64,256,function(g,w,h){ var gr=g.createLinearGradient(0,0,w,0); gr.addColorStop(0,'#d4b06f'); gr.addColorStop(.5,'#eed6a4'); gr.addColorStop(1,'#d2ad6c'); g.fillStyle=gr; g.fillRect(0,0,w,h); for(var i=0;i<9;i++){ var x=4+i*6.5+Math.random()*3; g.strokeStyle='rgba(140,98,48,'+(.16+Math.random()*.16)+')'; g.lineWidth=.6+Math.random()*.8; g.beginPath(); g.moveTo(x,0); for(var y=0;y<=h;y+=16) g.lineTo(x+Math.sin(y*.05+i)*1.2,y); g.stroke(); } noise(g,w,h,500,.06,'120,80,40'); });
+var gripTex=canvasTex(64,64,function(g,w,h){ g.fillStyle='#1a1c21'; g.fillRect(0,0,w,h); g.strokeStyle='#3b4049'; g.lineWidth=3; for(var k=-h;k<w+h;k+=10){ g.beginPath(); g.moveTo(k,0); g.lineTo(k+h,h); g.stroke(); g.beginPath(); g.moveTo(k+h,0); g.lineTo(k,h); g.stroke(); } });
+gripTex.wrapS=gripTex.wrapT=THREE.RepeatWrapping; gripTex.repeat.set(2,5);
+var shadowTex=canvasTex(128,128,function(g,w,h){ var gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2); gr.addColorStop(0,'rgba(0,0,0,.5)'); gr.addColorStop(.45,'rgba(0,0,0,.28)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); });
+var shadowMat=new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+var KM={
+  sleeve:std({color:0xf5f2e8,roughness:.85}), whites:std({map:clothTex,color:0xf4f1e7,roughness:.9}),
+  lip:std({color:0x5e3326,roughness:.5}), eyeW:std({color:0xe8e2d6,roughness:.3}), eye:std({color:0x120c08,roughness:.15}),
+  navy:std({color:0x16264f,roughness:.3,metalness:.25}), navyD:std({color:0x16264f,roughness:.4,metalness:.2,side:THREE.DoubleSide}),
+  engNavy:std({color:0x101a33,roughness:.5,metalness:.1}), engNavyD:std({color:0x101a33,roughness:.6,side:THREE.DoubleSide}),
+  vent:std({color:0x070b16,roughness:.9}), grille:std({color:0xb8bfc6,metalness:.9,roughness:.25}),
+  pad:std({color:0xfbfbf8,roughness:.6}), padSide:std({color:0xefefe9,roughness:.7,side:THREE.DoubleSide}),
+  strap:std({color:0x1d3f8f,roughness:.7}), engStrap:std({color:0xb3122e,roughness:.7}), buckle:std({color:0xcfd3d6,metalness:.8,roughness:.3}),
+  glove:std({color:0xfbfbf8,roughness:.65}), gloveTrim:std({color:0x1d4fa3,roughness:.5}),
+  kGlove:std({color:0xf1ede4,roughness:.7}), kPalm:std({color:0x8b5a2b,roughness:.8}),
+  shoe:std({color:0xf4f4f2,roughness:.45}), sole:std({color:0x2b2d30,roughness:.8}), spike:std({color:0x9aa0a6,metalness:.8,roughness:.35}),
+  black:std({color:0x15161a,roughness:.6}), blackCloth:std({color:0x1c1d22,roughness:.85}), umpShirt:std({color:0xdbe6ef,roughness:.85}), hatW:std({color:0xf3f1ea,roughness:.8}),
+  willow:std({map:willowTex,roughness:.5}), grip:std({map:gripTex,roughness:.9}), cap:std({color:0x1a1c21,roughness:.7}),
+  ball:std({color:0xb3221c,roughness:.35})
 };
-var B2=makeRig(), batter=B2.root;
-function attach(name,geo,mat,i){ var m=new THREE.Mesh(geo,mat); B2.parts[name][i||0].add(m); return m; }
-attach('torso',HG.torso,batMats.shirt); attach('pelvis',HG.pelvis,batMats.whites); attach('neck',HG.neck,batMats.skin);
-attach('head',HG.head,batMats.skin); attach('nose',HG.nose,batMats.skin);
-[0,1].forEach(function(i){
-  attach('thigh',HG.thigh,batMats.whites,i); attach('shin',HG.shin,batMats.whites,i); attach('shoe',HG.shoe,batMats.shoe,i);
-  attach('upper',HG.upper,batMats.whites,i); attach('fore',HG.fore,batMats.skin,i);
-  var gl=attach('hand',new THREE.BoxGeometry(.085,.11,.06),batMats.glove,i); var cuff=new THREE.Mesh(new THREE.CylinderGeometry(.045,.048,.07,12),batMats.gloveTrim); cuff.position.y=.08; gl.add(cuff);
-  attach('ear',HG.ear,batMats.skin,i);
-  // batting pad: curved shell in front of the shin, knee roll, straps
-  var shin=B2.parts.shin[i];
-  var pad=new THREE.Mesh(new THREE.CylinderGeometry(.085,.075,.56,16,1,true,-Math.PI*.62,Math.PI*1.24),std({color:0xffffff,roughness:.55,side:THREE.DoubleSide})); pad.position.set(0,-.02,.012); shin.add(pad);
-  for(var rr=-2;rr<=2;rr++){ var rib=new THREE.Mesh(new THREE.BoxGeometry(.018,.5,.018),batMats.pad); rib.position.set(rr*.028,-.02,.088); shin.add(rib); }
-  var kr=new THREE.Mesh(new THREE.SphereGeometry(.075,14,10),batMats.pad); kr.scale.set(1,.8,.7); kr.position.set(0,.27,.05); shin.add(kr);
-  [-.12,.1].forEach(function(y){ var st=new THREE.Mesh(new THREE.TorusGeometry(.078,.008,6,16,Math.PI*1.2),batMats.gloveTrim); st.rotation.set(Math.PI/2,0,Math.PI*1.4); st.position.y=y; shin.add(st); });
-});
-// helmet: shell, peak, grille, neck guard
-var helmet=new THREE.Group(); B2.parts.head[0].add(helmet);
-var shell=new THREE.Mesh(new THREE.SphereGeometry(.128,24,16,0,Math.PI*2,0,Math.PI*.58),batMats.navy); shell.scale.set(1,1.05,1.12); shell.position.y=.02; helmet.add(shell);
-var peak=new THREE.Mesh(new THREE.CylinderGeometry(.13,.135,.012,24,1,false,-Math.PI*.42,Math.PI*.84),batMats.navy); peak.position.set(0,.03,.03); peak.rotation.x=.12; helmet.add(peak);
-for(var gb=0;gb<4;gb++){ var bar=new THREE.Mesh(new THREE.TorusGeometry(.12,.005,6,20,Math.PI*.9),batMats.grille); bar.rotation.set(0,0,Math.PI*1.05); bar.rotation.x=Math.PI/2; bar.rotation.z=Math.PI*.05; bar.position.set(0,-.01-gb*.035,.0); bar.scale.set(1,1.1,1); helmet.add(bar); }
-var vbar=new THREE.Mesh(new THREE.BoxGeometry(.006,.13,.006),batMats.grille); vbar.position.set(0,-.06,.135); helmet.add(vbar);
-var flag=new THREE.Mesh(new THREE.PlaneGeometry(.05,.03),new THREE.MeshBasicMaterial({map:canvasTex(30,18,function(g){ g.fillStyle='#ff9933'; g.fillRect(0,0,30,6); g.fillStyle='#fff'; g.fillRect(0,6,30,6); g.fillStyle='#138808'; g.fillRect(0,12,30,6); g.fillStyle='#000080'; g.beginPath(); g.arc(15,9,2.2,0,6.3); g.fill(); })})); flag.position.set(0,.085,.122); flag.rotation.x=-.4; helmet.add(flag);
-var guard=new THREE.Mesh(new THREE.CylinderGeometry(.11,.12,.06,18,1,true,Math.PI*.6,Math.PI*.8),batMats.navy); guard.position.set(0,-.06,-.02); helmet.add(guard);
-// the bat, held in the right glove, toe down
-var heldBat=new THREE.Group(); B2.parts.hand[1].add(heldBat); heldBat.position.set(0,-.02,.01); heldBat.rotation.set(.25,0,0);
-var hdl=new THREE.Mesh(new THREE.CylinderGeometry(.017,.017,.28,10),batMats.grip); hdl.position.y=-.06; heldBat.add(hdl);
-var blade=new THREE.Mesh(new THREE.BoxGeometry(.108,.56,.045),batMats.willow); blade.position.y=-.48; heldBat.add(blade);
-var spine=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.5,8,1,false,0,Math.PI),batMats.willow); spine.position.set(0,-.48,-.022); spine.rotation.y=Math.PI; heldBat.add(spine);
-var sticker=new THREE.Mesh(new THREE.PlaneGeometry(.09,.18),new THREE.MeshBasicMaterial({map:canvasTex(48,96,function(g){ g.fillStyle='#e6c890'; g.fillRect(0,0,48,96); g.fillStyle='#14306b'; g.fillRect(6,10,36,6); g.fillStyle='#c8102e'; g.fillRect(6,22,36,40); g.fillStyle='#fff'; g.font='bold 18px Arial'; g.textAlign='center'; g.fillText('33',24,50); })})); sticker.position.set(0,-.38,.024); heldBat.add(sticker);
+var SKIN={}, HAIR={};
+function skinMat(hex){ return SKIN[hex]||(SKIN[hex]=std({color:hex,roughness:.55})); }
+function hairMat(hex){ return HAIR[hex]||(HAIR[hex]=std({color:hex,roughness:1})); }
+var flagTex=canvasTex(30,18,function(g){ g.fillStyle='#ff9933'; g.fillRect(0,0,30,6); g.fillStyle='#fff'; g.fillRect(0,6,30,6); g.fillStyle='#138808'; g.fillRect(0,12,30,6); g.fillStyle='#000080'; g.beginPath(); g.arc(15,9,2.2,0,6.3); g.fill(); });
+var flagMat=new THREE.MeshBasicMaterial({map:flagTex});
+var stickerMat=new THREE.MeshBasicMaterial({map:canvasTex(48,104,function(g){ g.fillStyle='#ead2a0'; g.fillRect(0,0,48,104); g.fillStyle='#14306b'; g.fillRect(5,8,38,7); g.fillStyle='#c8102e'; g.fillRect(5,22,38,44); g.fillStyle='#fff'; g.font='bold 20px Arial'; g.textAlign='center'; g.fillText('33',24,52); g.fillStyle='#14306b'; g.fillRect(5,74,38,4); })});
+
+// ---- geometry helpers ----
+function latheG(pts,seg){ return new THREE.LatheGeometry(pts.map(function(p){ return new THREE.Vector2(p[0],p[1]); }),seg||18); }
+// a limb hanging from y=0 down to y=-len, radii listed top to bottom (muscle profile), zs flattens front to back
+function limbG(len,rs,seg,zs){ var n=rs.length-1, pts=[[0,-len-rs[n]*.4]]; for(var i=n;i>=0;i--) pts.push([rs[i],-len*i/n]); pts.push([0,rs[0]*.4]); var g=latheG(pts,seg||18); if(zs) g.scale(1,1,zs); return g; }
+function capG(r,len,seg){ var pts=[],i,a; for(i=0;i<=5;i++){ a=-Math.PI/2+i/5*Math.PI/2; pts.push([Math.max(0,Math.cos(a)*r),-len/2+Math.sin(a)*r]); } for(i=1;i<=5;i++){ a=i/5*Math.PI/2; pts.push([Math.max(0,Math.cos(a)*r),len/2+Math.sin(a)*r]); } return latheG(pts,seg||10); }
+// horizontal arc of tube around the Y axis; angles run from +x towards +z (front = PI/2, back = -PI/2)
+function arcG(R,tube,span,center,ts){ var g=new THREE.TorusGeometry(R,tube,ts||8,28,span); g.rotateZ(center-span/2); g.rotateX(Math.PI/2); return g; }
+function ellG(rx,ry,rz,ws,hs){ var g=new THREE.SphereGeometry(1,ws||18,hs||12); g.scale(rx,ry,rz); return g; }
+function nd(par,x,y,z){ var o=new THREE.Object3D(); o.position.set(x||0,y||0,z||0); par.add(o); return o; }
+function mesh(par,geo,mat,x,y,z){ var m=new THREE.Mesh(geo,mat); m.position.set(x||0,y||0,z||0); par.add(m); return m; }
+function smoothstep01(u){ u=u<0?0:u>1?1:u; return u*u*(3-2*u); }
+// shared shapes, built once
+var CG={
+  pelvis:(function(){ var g=latheG([[0,-.15],[.1,-.145],[.15,-.1],[.168,-.03],[.166,.03],[.155,.09],[0,.1]],26); g.scale(1,1,.72); return g; })(),
+  glute:ellG(.082,.09,.068,14,10), collar:new THREE.TorusGeometry(.066,.017,8,26), ctrim:new THREE.TorusGeometry(.07,.006,6,26),
+  neck:new THREE.CylinderGeometry(.046,.054,.15,16), jaw:ellG(.078,.056,.08,16,10), chin:ellG(.028,.025,.025,10,8),
+  beard:(function(){ var g=new THREE.SphereGeometry(1,20,10,0,Math.PI*2,Math.PI*.55,Math.PI*.45); g.scale(.086,.07,.088); return g; })(),
+  must:new THREE.BoxGeometry(.046,.008,.012), lip:new THREE.BoxGeometry(.034,.007,.01), eyeW:new THREE.SphereGeometry(.0125,10,8), eye:new THREE.SphereGeometry(.0065,8,6), brow:new THREE.BoxGeometry(.032,.006,.01),
+  delt:new THREE.SphereGeometry(.062,16,12), upper:limbG(.29,[.048,.05,.048,.044,.04,.037],14,.92), sleeve:limbG(.16,[.066,.065,.063,.061],18,.95), longSleeve:limbG(.29,[.066,.064,.06,.056,.052,.05],16,.95),
+  elbow:new THREE.SphereGeometry(.036,12,10), fore:limbG(.25,[.038,.044,.042,.037,.031,.027],14,.8), cuff:limbG(.23,[.05,.05,.047,.043,.04,.038],14,.85),
+  thigh:limbG(.47,[.088,.09,.087,.08,.072,.064,.058],18,.95), shin:limbG(.43,[.056,.058,.055,.048,.042,.038],14), shinT:limbG(.43,[.066,.068,.066,.062,.058,.056],16),
+  shoe:(function(){ var g=ellG(.048,.05,.122,16,10); g.translate(0,-.012,.032); return g; })(), sole:ellG(.053,.012,.138,16,8), tongue:new THREE.BoxGeometry(.044,.05,.016), spike:new THREE.ConeGeometry(.006,.012,6),
+  palm:ellG(.045,.05,.026,14,10), fing:capG(.0115,.07,8), thumb:capG(.012,.055,8), finger:[capG(.0118,.03,8),capG(.0118,.024,8),capG(.0118,.02,8)],
+  kneeCap:ellG(.058,.064,.06,14,10),
+  hair:(function(){ var g=new THREE.SphereGeometry(.112,20,12,0,Math.PI*2,0,Math.PI*.62); g.scale(1,1.05,1.08); return g; })()
+};
+
+// options: shirt (texture), skin, hair, beard, head ('helmet'|'cap'|'umpHat'|'bare'), helmetMat, pads ('bat'|'keeper'|null),
+//          hands ('batGlove'|'keeper'|'bare'), bat (bool), sleeves ('short'|'long'), trousers ('whites'|'black'), shoes ('spike'|'black'), team ('ind'|'eng')
+function makeCricketer(o){
+  var R={root:new THREE.Object3D(), hip:[], knee:[], ankle:[], sh:[], el:[], wr:[], fing:[[],[]], o:o};
+  var skin=skinMat(o.skin||0x8a5a3c), shirt=std({map:o.shirt,roughness:.85}), trou=o.trousers==='black'?KM.blackCloth:KM.whites;
+  var sleeveM=o.sleeveMat||KM.sleeve, hel=o.team==='eng'?KM.engNavy:KM.navy, helD=o.team==='eng'?KM.engNavyD:KM.navyD, strapM=o.team==='eng'?KM.engStrap:KM.strap;
+  R.hips=nd(R.root,0,.93,0); R.spine=nd(R.hips,0,0,0); R.neck=nd(R.spine,0,.58,0); R.head=nd(R.neck,0,.19,.01);
+  mesh(R.hips,CG.pelvis,trou,0,0,-.005);
+  [-1,1].forEach(function(sd){ mesh(R.hips,CG.glute,trou,sd*.068,-.055,-.05); });
+  mesh(R.spine,HG.torso,shirt);
+  var col=mesh(R.spine,CG.collar,sleeveM,0,.6,.008); col.rotation.x=Math.PI/2-.25; col.scale.set(1,.86,1);
+  var ct=mesh(R.spine,CG.ctrim,o.team==='eng'?KM.engNavy:KM.navy,0,.612,.01); ct.rotation.x=Math.PI/2-.25; ct.scale.set(1,.86,1);
+  mesh(R.neck,CG.neck,skin,0,.07,0);
+  // face
+  mesh(R.head,HG.head,skin); mesh(R.head,CG.jaw,skin,0,-.06,.022); mesh(R.head,CG.chin,skin,0,-.098,.068); mesh(R.head,HG.nose,skin);
+  var hm=hairMat(o.hair||0x1a1411);
+  if(o.beard){ mesh(R.head,CG.beard,hm,0,-.055,.018); mesh(R.head,CG.must,hm,0,-.043,.1); }
+  mesh(R.head,CG.lip,KM.lip,0,-.055,.101);
+  [-1,1].forEach(function(sd){
+    mesh(R.head,CG.eyeW,KM.eyeW,sd*.034,.014,.097); mesh(R.head,CG.eye,KM.eye,sd*.034,.014,.108);
+    var br=mesh(R.head,CG.brow,hm,sd*.034,.036,.104); br.rotation.z=-sd*.12; mesh(R.head,HG.ear,skin,sd*.097,0,-.005);
+  });
+  if(o.head!=='helmet') mesh(R.head,CG.hair,hm,0,.012,-.008);
+  if(o.head==='helmet'){
+    var H=nd(R.head);
+    var sh0=mesh(H,new THREE.SphereGeometry(.134,32,20,0,Math.PI*2,0,Math.PI*.58),hel,0,.02,-.01); sh0.scale.set(1,1.03,1.13);
+    [[0,.137],[-.05,.128],[.05,.128]].forEach(function(r){ var g=new THREE.TorusGeometry(r[1],.0055,6,28,Math.PI*.66); g.rotateZ(Math.PI/2-Math.PI*.33); g.rotateY(Math.PI/2); mesh(H,g,hel,r[0],.02,-.01).scale.set(1,1.03,1.13); });
+    [-1,1].forEach(function(sd){ var v=mesh(H,capG(.008,.03,8),KM.vent,sd*.075,.12,-.06); v.rotation.x=1.1; v.rotation.z=sd*.5;
+      mesh(H,ellG(.022,.058,.05,14,10),hel,sd*.123,-.035,-.004); var ho=mesh(H,new THREE.CircleGeometry(.011,12),KM.vent,sd*.146,-.03,-.004); ho.rotation.y=sd*Math.PI/2; });
+    var pk=mesh(H,new THREE.CylinderGeometry(.15,.152,.01,28,1,false,-Math.PI*.42,Math.PI*.84),hel,0,.035,.012); pk.rotation.x=.14; pk.scale.set(1,1,1.08);
+    [[-.028,.15,.0048],[-.064,.147,.0048],[-.1,.135,.0045]].forEach(function(b){ mesh(H,arcG(b[1],b[2],2.5,Math.PI/2,6),KM.grille,0,b[0],0); });
+    [0,-.5,.5].forEach(function(a){ mesh(H,new THREE.BoxGeometry(.006,.08,.006),KM.grille,Math.sin(a)*.147,-.064,Math.cos(a)*.147).rotation.y=a; });
+    var st=new THREE.TorusGeometry(.082,.0055,6,20,Math.PI); st.rotateZ(Math.PI); mesh(H,st,hel,0,-.07,.03).rotation.x=-.35;
+    mesh(H,new THREE.CylinderGeometry(.112,.124,.07,20,1,true,Math.PI*.62,Math.PI*.76),helD,0,-.07,-.025);
+    if(o.team==='ind'){ var fg=mesh(H,new THREE.PlaneGeometry(.05,.03),flagMat,0,.075,.142); fg.rotation.x=-.42; }
+  } else if(o.head==='cap'){
+    var cp=mesh(R.head,new THREE.SphereGeometry(.118,24,14,0,Math.PI*2,0,Math.PI*.5),KM.engNavy,0,.028,-.004); cp.scale.set(1,1.02,1.1);
+    var br2=mesh(R.head,new THREE.CylinderGeometry(.1,.1,.008,20,1,false,-Math.PI*.38,Math.PI*.76),KM.engNavy,0,.03,.07); br2.rotation.x=.18; br2.scale.set(.9,1,1.25);
+    mesh(R.head,new THREE.SphereGeometry(.012,8,6),KM.engNavy,0,.145,0);
+  } else if(o.head==='umpHat'){
+    mesh(R.head,new THREE.CylinderGeometry(.1,.112,.08,22),KM.hatW,0,.09,-.005).scale.z=1.08;
+    mesh(R.head,new THREE.CylinderGeometry(.19,.2,.008,28),KM.hatW,0,.05,-.005).rotation.x=.05;
+    mesh(R.head,new THREE.CylinderGeometry(.113,.113,.02,22,1,true),KM.black,0,.06,-.005).scale.z=1.08;
+  }
+  // arms
+  [-1,1].forEach(function(sd,i){
+    var sh=nd(R.spine,sd*.2,.5,-.005); R.sh.push(sh);
+    mesh(sh,CG.delt,sleeveM,sd*.004,-.018,0).scale.set(1.04,1.1,1);
+    if(o.sleeves==='long'){ mesh(sh,CG.longSleeve,sleeveM,0,-.005,0); } else { mesh(sh,CG.upper,skin); mesh(sh,CG.sleeve,sleeveM,0,-.01,0); }
+    var el=nd(sh,0,-.29,0); R.el.push(el);
+    mesh(el,CG.elbow,o.sleeves==='long'?sleeveM:skin); mesh(el,CG.fore,skin); if(o.sleeves==='long') mesh(el,CG.cuff,sleeveM,0,.01,0);
+    var wr=nd(el,0,-.255,0); R.wr.push(wr);
+    var G=nd(wr,0,0,0); G.rotation.y=-sd*Math.PI/2; R['G'+i]=G;   // palm faces the body, thumb forward
+    if(o.hands==='batGlove'){
+      mesh(G,new THREE.CylinderGeometry(.044,.05,.075,16),KM.glove,0,-.004,0).scale.z=.8;
+      mesh(G,new THREE.CylinderGeometry(.0505,.0505,.012,16),KM.gloveTrim,0,.03,0).scale.z=.8;
+      mesh(G,ellG(.047,.052,.03,14,10),KM.glove,0,-.06,0);
+      mesh(G,new THREE.BoxGeometry(.01,.085,.05),KM.gloveTrim,-sd*.046,-.058,0);
+      for(var k=0;k<4;k++){ var par=nd(G,(k-1.5)*.022*sd,-.1,.004), joints=[];
+        for(var q=0;q<3;q++){ var len=[.03,.024,.02][q]; mesh(par,CG.finger[q],KM.glove,0,-len/2,0); joints.push(par); par=nd(par,0,-len,0); }
+        R.fing[i].push(joints); }
+      var th=nd(G,sd*.042,-.05,.014); th.rotation.set(-.5,0,sd*.55); var th2=nd(th,0,-.032,0);
+      mesh(th,capG(.0125,.03,8),KM.glove,0,-.016,0); mesh(th2,capG(.012,.026,8),KM.glove,0,-.013,0); R.fing[i].push([th,th2]);
+    } else if(o.hands==='keeper'){
+      mesh(G,new THREE.CylinderGeometry(.05,.056,.09,16),KM.kGlove,0,-.01,0).scale.z=.85;
+      var mitt=mesh(G,ellG(.075,.095,.045,16,12),KM.kGlove,0,-.1,0); var pm=mesh(G,ellG(.068,.085,.012,14,8),KM.kPalm,0,-.1,.04);
+      mesh(G,capG(.02,.07,8),KM.kGlove,sd*.06,-.07,.02).rotation.z=sd*.6;
+    } else {
+      mesh(G,CG.palm,skin,0,-.05,0);
+      var fb=mesh(G,CG.fing,skin,0,-.11,.004); fb.scale.set(3.4,1,1.1);
+      var tb=mesh(G,CG.thumb,skin,sd*.04,-.06,.018); tb.rotation.z=sd*.5; tb.rotation.x=-.3;
+    }
+    if(i===0 && o.bat) R.batMount=nd(G,0,-.085,.022);
+    if(i===0 && o.ball){ R.handBall=mesh(G,new THREE.SphereGeometry(.036,14,10),KM.ball,0,-.1,.05); }
+  });
+  // legs
+  [-1,1].forEach(function(sd,i){
+    var hip=nd(R.hips,sd*.092,0,0); R.hip.push(hip);
+    mesh(hip,CG.thigh,trou,0,.02,0);
+    var knee=nd(hip,0,-.45,0); R.knee.push(knee);
+    mesh(knee,o.pads?CG.shin:CG.shinT,trou); if(!o.pads) mesh(knee,CG.kneeCap,trou,0,0,.004);
+    if(o.pads){
+      var P=nd(knee,0,0,0), a, k2, s=o.pads==='keeper'?.92:1; P.scale.set(s,s,s);
+      mesh(P,new THREE.CylinderGeometry(.074,.07,.36,22,1,true,-1.75,3.5),KM.padSide,0,-.23,.005);
+      for(k2=-3;k2<=3;k2++){ a=k2*.26; mesh(P,capG(k2===0?.018:.0165,.31,10),KM.pad,Math.sin(a)*.08,-.235,Math.cos(a)*.08+.005); }
+      [[-.025,.088,.022],[.022,.093,.024],[.07,.087,.021]].forEach(function(q2){ mesh(P,arcG(q2[1],q2[2],2.6,Math.PI/2,8),KM.pad,0,q2[0],.004); });
+      if(o.pads==='bat'){ for(k2=-2;k2<=2;k2++){ a=k2*.28; mesh(P,capG(.0155,.12,10),KM.pad,Math.sin(a)*.085,.165,Math.cos(a)*.085); }
+        mesh(P,new THREE.CylinderGeometry(.081,.081,.14,18,1,true,-1.5,3.0),KM.padSide,0,.165,-.004); }
+      [-1,1].forEach(function(s2){ mesh(P,new THREE.CylinderGeometry(.093,.088,.34,8,1,true,s2*1.62-.32,.64),KM.padSide,0,-.22,-.004); });
+      mesh(P,new THREE.CylinderGeometry(.068,.084,.09,16,1,true,-1.3,2.6),KM.pad,0,-.415,.022).rotation.x=.32;
+      (o.pads==='bat'?[[-.37,.066],[-.13,.068],[.17,.08]]:[[-.37,.066],[-.13,.068]]).forEach(function(s3){ mesh(P,arcG(s3[1],.008,3.4,-Math.PI/2,6),strapM,0,s3[0],0).scale.y=2.4; mesh(P,new THREE.BoxGeometry(.012,.026,.022),KM.buckle,sd*(s3[1]+.004),s3[0],.012); });
+    }
+    var ank=nd(knee,0,-.43,0); R.ankle.push(ank);
+    var shoeM=o.shoes==='black'?KM.black:KM.shoe;
+    mesh(ank,CG.shoe,shoeM); mesh(ank,CG.sole,KM.sole,0,-.056,.036); mesh(ank,CG.tongue,shoeM,0,.02,.04).rotation.x=.35;
+    if(o.shoes!=='black') [[-.022,-.07],[.022,-.07],[-.024,.06],[.024,.06],[-.02,.12],[.02,.12]].forEach(function(s4){ mesh(ank,CG.spike,KM.spike,s4[0],-.072,s4[1]).rotation.x=Math.PI; });
+  });
+  // the bat: shaped willow (flat face, cambered back, raised spine, sloped shoulders, rounded toe), splice, rubber grip
+  if(o.bat){
+    var hb=new THREE.Group(); R.batMount.add(hb); R.bat=hb;
+    mesh(hb,new THREE.CylinderGeometry(.0165,.0175,.31,14),KM.grip,0,.045,0);
+    mesh(hb,ellG(.018,.008,.018,10,6),KM.cap,0,.2,0);
+    mesh(hb,BLADE,KM.willow,0,-.39,0);
+    mesh(hb,new THREE.ConeGeometry(.014,.09,3),KM.willow,0,-.115,-.012).rotation.x=Math.PI;
+    mesh(hb,new THREE.PlaneGeometry(.09,.2),stickerMat,0,-.27,.0015);
+  }
+  R.shadow=mesh(R.root,new THREE.PlaneGeometry(1.15,1.15),shadowMat,0,.012,.04); R.shadow.rotation.x=-Math.PI/2; R.shadow.scale.set(.8,1,1);
+  bakeRig(R.root);
+  return R;
+}
+var BLADE=(function(){
+  var g=new THREE.BoxGeometry(.108,.56,.06,8,28,4), p=g.attributes.position;
+  for(var vi=0;vi<p.count;vi++){
+    var x=p.getX(vi), y=p.getY(vi), z=p.getZ(vi), t=(y+.28)/.56, xn=x/.054, s2=(z+.03)/.06;
+    var edge=.036+.007*(1-t), spineH=.044+.02*Math.exp(-Math.pow((t-.3)/.28,2)), back=edge+(spineH-edge)*Math.pow(Math.max(0,1-xn*xn),1.1);
+    p.setXYZ(vi, x, y-.028*xn*xn*smoothstep01((t-.84)/.16)+(t<.001?.012*Math.pow(xn,4):0), -back*(1-s2)-Math.pow(Math.abs(xn),8)*.004*s2);
+  }
+  g.computeVertexNormals(); return g;
+})();
+// merge the meshes hanging directly off each joint into one mesh per material: far fewer draw calls for a crowd of players
+function bakeRig(root){
+  var nodes=[]; root.traverse(function(n){ if(!n.isMesh) nodes.push(n); });
+  nodes.forEach(function(n){
+    var groups={};
+    n.children.slice().forEach(function(c){ if(c.isMesh && c.children.length===0 && c.material!==shadowMat){ (groups[c.material.uuid]=groups[c.material.uuid]||[]).push(c); } });
+    Object.keys(groups).forEach(function(k){
+      var list=groups[k]; if(list.length<2) return;
+      var pos=[], nor=[], uv=[];
+      list.forEach(function(m){ m.updateMatrix(); var g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone(); g.applyMatrix4(m.matrix);
+        var P=g.attributes.position.array, N=g.attributes.normal.array, U=g.attributes.uv?g.attributes.uv.array:new Float32Array(P.length/3*2);
+        for(var j=0;j<P.length;j++){ pos.push(P[j]); nor.push(N[j]); } for(j=0;j<U.length;j++) uv.push(U[j]); g.dispose(); n.remove(m); });
+      var G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+      n.add(new THREE.Mesh(G,list[0].material));
+    });
+  });
+}
+
+// ---------- THE BATTER: Karthi, India, 33 ----------
+var B2=makeCricketer({team:'ind', shirt:jerseyTex({name:'KARTHI',num:'33',team:'INDIA',ink:'#14306b',bars:['#ff9933','#ffffff','#138808']}), skin:0x8a5a3c, hair:0x1a1411, beard:true,
+  head:'helmet', pads:'bat', hands:'batGlove', bat:true});
+var batter=B2.root, heldBat=B2.bat, shadowBlob=B2.shadow;
 batter.visible=!GATE3D; scene.add(batter);
 
 // ---------- THE ROUTE ----------
@@ -1818,13 +1982,14 @@ var RP=[
   [26.7,F,ST_BOT-.1],[26.2,F,PZ+4.3],[25.2,F,PZ+4.95],[23.4,F,PZ+5.0],             // 4-7 bottom, turn, Long Room door
   [14,F,PZ+5.0],[4.8,F,PZ+5.0],[1.6,F,PZ+3.9],[.15,F,PZ+1.8],[0,F,PZ-.4],          // 8-12 the Long Room, right turn, out
   [0,F,PZ-1.15],[0,2.5,PZ-6.25],[0,0,PZ-11.6],[0,0,GZ],[.4,0,GZ-7],                // 13-17 the steps, the gate
-  [.6,0,40],[.5,0,20],[.35,0,8.7]                                                    // 18-20 out to the crease
+  [.6,0,40],[-1.7,0,21],[-1.6,0,13],[.35,0,8.7]                                      // 18-21 out to the crease, round the keeper on the leg side
 ].map(function(p){ return new V(p[0],p[1],p[2]); });
 var route=new THREE.CatmullRomCurve3(RP,false,'centripetal');
 var LEN=route.getLength(), lens=route.getLengths(3000);
 function sAt(i){ return lens[Math.round(i/(RP.length-1)*3000)]; }
 var S_STAIRTOP=sAt(3), S_LRDOOR=sAt(7), S_LREND=sAt(9), S_EXIT=sAt(12), S_GATE=sAt(16), S_BLEND=sAt(17), S_END=LEN;
-function speedAt(s){ if(s<S_STAIRTOP) return 2.6; if(s<S_LRDOOR) return 3.6; if(s<S_EXIT) return 3.2; if(s<S_BLEND) return 3.8; return 2.4; }
+// walking pace in m/s: careful on the stairs, brisk through the Long Room and down the steps (feet are planted, so these set the stride)
+function speedAt(s){ if(s<S_STAIRTOP) return 1.5; if(s<S_LRDOOR) return 1.45; if(s<S_EXIT) return 1.8; if(s<S_GATE) return 1.4; if(s<S_BLEND) return 1.8; return 1.6; }
 function routePos(s,out){ return route.getPointAt(Math.max(0,Math.min(1,s/LEN)),out); }
 function routeTan(s,out){ return route.getTangentAt(Math.max(0,Math.min(1,s/LEN)),out); }
 
@@ -1851,24 +2016,367 @@ skipWalk=function(){ if(mode==='live'||mode==='blend') return; fromPos.copy(came
 window.__S={stair:S_STAIRTOP,lr:S_LRDOOR,lrend:S_LREND,exit:S_EXIT,gate:S_GATE,end:S_END};
 window.__walkPeek=function(s){ mode='peek'; sB=s; batter.visible=true; doorPivot.rotation.y=-1.7; };
 
+// ---------- THE WALK: planted feet, heel strike, toe-off, pelvis and arm swing ----------
+// Feet are placed on the ground and stay put while the body passes over them; legs are solved with two-bone IK.
+var L_TH=.45, L_SH=.43, ANK_H=.068, FBALL=.13, HEELL=.07, LEGR=(L_TH+L_SH)*.99, BETA=.6;
+var GAIT={ph:0, L:1.5, w:0, c:GATE3D?0:1, lastPitch:[0,0]};
+var _ga=new V(), _gv=new V(), _gd=new V(), _gp=new V(), _gt=new V(), _bx=new V(), _by=new V(), _bz=new V(), _gr=new V(), _gm=new THREE.Matrix4(),
+    _qa=new THREE.Quaternion(), _qb=new THREE.Quaternion(), _qc=new THREE.Quaternion(), _eu=new THREE.Euler(), _ax=new V(1,0,0),
+    _ft=[new V(),new V()], _fi=[new V(),new V()], _fp=[0,0], _fy=[0,0];
+function sstep(u){ u=u<0?0:u>1?1:u; return u*u*(3-2*u); }
+function mixv(a,b,k){ return a+(b-a)*k; }
+// ankle position for a foot whose flat ankle would sit at (x, gy, z): rolled toe-up about the heel, toe-down about the ball
+function footAnkle(x,gy,z,pitch,lift,out){
+  if(pitch<0) return out.set(x, gy+lift+ANK_H*Math.cos(pitch)-FBALL*Math.sin(pitch), z+FBALL-FBALL*Math.cos(pitch)-ANK_H*Math.sin(pitch));
+  return out.set(x, gy+lift+ANK_H*Math.cos(pitch)+HEELL*Math.sin(pitch), z-HEELL+HEELL*Math.cos(pitch)-ANK_H*Math.sin(pitch));
+}
+// ground under a foot, relative to the body; softened on the steep stairs so the trailing knee never folds to the floor
+function groundAt(dz){ if(dz===0) return 0; var g=(routePos(sB+dz,_gr).y-bp.y)*.3; return g<-.07?-.07:g>.07?.07:g; }
+function legIK(i,T,pitch,fyaw,R){
+  R=R||B2; var sd=i?1:-1;
+  _ga.copy(R.hip[i].position).applyQuaternion(R.hips.quaternion).add(R.hips.position);
+  _gd.subVectors(T,_ga); var dist=Math.max(_gd.length(),1e-5); _gd.multiplyScalar(1/dist);
+  dist=Math.min(Math.max(dist,.3),L_TH+L_SH-.0005);
+  var ang=Math.acos(Math.max(-1,Math.min(1,(L_TH*L_TH+dist*dist-L_SH*L_SH)/(2*L_TH*dist))));
+  var kn=Math.PI-Math.acos(Math.max(-1,Math.min(1,(L_TH*L_TH+L_SH*L_SH-dist*dist)/(2*L_TH*L_SH))));
+  _gp.set(sd*.08,0,1); _gp.addScaledVector(_gd,-_gp.dot(_gd)).normalize();              // knee points forward, a touch outward
+  _gt.copy(_gd).multiplyScalar(Math.cos(ang)).addScaledVector(_gp,Math.sin(ang));      // thigh direction
+  _by.copy(_gt).negate(); _bz.copy(_gp).multiplyScalar(Math.cos(ang)).addScaledVector(_gd,-Math.sin(ang)); _bx.crossVectors(_by,_bz);
+  _gm.makeBasis(_bx,_by,_bz); _qa.setFromRotationMatrix(_gm);
+  _qb.copy(R.hips.quaternion).conjugate(); R.hip[i].quaternion.copy(_qb).multiply(_qa);
+  R.knee[i].quaternion.setFromAxisAngle(_ax,kn);
+  _qa.multiply(R.knee[i].quaternion).conjugate();
+  _qc.setFromEuler(_eu.set(-pitch,fyaw,0,'YXZ'));
+  R.ankle[i].quaternion.copy(_qa).multiply(_qc);
+}
+function curl(i,c,th,R){ var f=(R||B2).fing[i]; for(var k=0;k<4;k++){ f[k][0].rotation.x=-c*1.05; f[k][1].rotation.x=-c*1.1; f[k][2].rotation.x=-c*.8; } f[4][0].rotation.set(-.5-th*.5,0,(i?1:-1)*(.55-th*.3)); f[4][1].rotation.x=-th*.6; }
 function poseBatter(dt,moving){
   routePos(sB,bp); routeTan(sB,tg);
   batter.position.copy(bp); batter.rotation.y=Math.atan2(tg.x,tg.z);
-  if(moving) walkDist+=dt*speedAt(sB);
-  var ph=walkDist/1.5*Math.PI*2, sw=moving?Math.sin(ph):0, cw=moving?Math.cos(ph):0, t=clock.elapsedTime;
-  var kL=moving?Math.max(0,cw)*.65:0, kR=moving?Math.max(0,-cw)*.65:0;
-  B2.hip[0].rotation.set(-sw*.42-kL*.25,0,0); B2.hip[1].rotation.set(sw*.42-kR*.25,0,0);
-  B2.knee[0].rotation.set(kL+.04,0,0); B2.knee[1].rotation.set(kR+.04,0,0);
-  B2.ankle[0].rotation.set(-kL*.35,0,0); B2.ankle[1].rotation.set(-kR*.35,0,0);
-  B2.sh[0].rotation.set(sw*.38,0,.07); B2.el[0].rotation.set(-.22-Math.max(0,-sw)*.35,0,0); B2.wr[0].rotation.set(0,0,0);
-  B2.sh[1].rotation.set(-.12-sw*.1,0,-.12); B2.el[1].rotation.set(-.62,0,0); B2.wr[1].rotation.set(.35,0,0);
-  batter.position.y += moving ? Math.abs(cw)*.028 : 0;
-  if(!moving && sB>=S_END-.01){
-    // at the crease: bat grounded, tapping
-    B2.sh[0].rotation.set(-.55,0,-.35); B2.el[0].rotation.set(-.55,0,0);
-    B2.sh[1].rotation.set(-.5+Math.sin(t*2.4)*.05,0,.3); B2.el[1].rotation.set(-.5,0,0); B2.wr[1].rotation.set(.9+Math.sin(t*2.4)*.12,0,0);
-    B2.hip[0].rotation.set(-.12,0,-.06); B2.hip[1].rotation.set(-.12,0,.06); B2.knee[0].rotation.set(.22,0,0); B2.knee[1].rotation.set(.22,0,0);
+  var t=clock.elapsedTime, v=speedAt(sB), i, sd;
+  if(moving){ walkDist+=dt*v; var fq=.7+.22*v; GAIT.ph=(GAIT.ph+dt*fq)%1; GAIT.L=v/fq; }
+  if(dt>0){ var kw=1-Math.exp(-dt*5); GAIT.w+=((moving?1:0)-GAIT.w)*kw; GAIT.c+=((sB>=S_END-.01&&!moving?1:0)-GAIT.c)*kw; }
+  // at the crease: side-on stance and a shot to every ball (the match starts a moment after he takes guard)
+  if(GAIT.c>.02 && GAIT.w<.02 && sB>=S_END-.01){ poseStriker(t,Math.atan2(tg.x,tg.z)); if(playT0<0 && GAIT.c>.95 && !reduce) playT0=t+1; return; }
+  var w=GAIT.w, c=GAIT.c*(1-w), L=GAIT.L, a=.24*L, ph=GAIT.ph, cyc=Math.PI*2*ph;
+  // pelvis: rotates with the swinging leg, drops on the swing side, sways over the standing foot
+  var pyaw=.085*Math.cos(cyc)*w, proll=-.045*Math.sin(cyc)*w, psway=-.024*Math.sin(cyc)*w;
+  var loaded=[false,false], hy=.93;
+  for(i=0;i<2;i++){
+    sd=i?1:-1; var p=(ph+(i?.5:0))%1, x=sd*.125, z, pitch, lift=0;
+    if(p<BETA){ z=a-p*L; pitch= p<.1 ? .28*(1-sstep(p/.1)) : p<.3 ? 0 : -.35*sstep((p-.3)/(BETA-.3)); loaded[i]=p<.45; }
+    else { var u=(p-BETA)/(1-BETA), p0=a-BETA*L, m=-.5*L*(1-BETA), u2=u*u, u3=u2*u;
+      z=(2*u3-3*u2+1)*p0+(u3-2*u2+u)*m+(-2*u3+3*u2)*a+(u3-u2)*m;     // Hermite: leaves and lands at ground speed, no foot skate
+      lift=.1*Math.sin(Math.PI*Math.pow(u,.9));
+      pitch= u<.55 ? mixv(GAIT.lastPitch[i],.06,sstep(u/.55)) : mixv(.06,.28,sstep((u-.55)/.45)); }
+    var gy=groundAt(z*w);
+    _fp[i]=pitch; _fy[i]=sd*.09; footAnkle(x,gy,z,pitch,lift,_ft[i]); _ft[i].userData={x:x,gy:gy,z:z,lift:lift,stance:p<BETA,p:p};
   }
+  // hip height: the loaded legs must reach their feet (gives the natural rise and fall of walking)
+  for(i=0;i<2;i++) if(loaded[i]){ sd=i?1:-1; var dx=_ft[i].x-(sd*.092+psway), dz=_ft[i].z; hy=Math.min(hy,_ft[i].y+Math.sqrt(Math.max(0,LEGR*LEGR-dx*dx-dz*dz))); }
+  // the trailing foot peels off: heel rises, foot rolls over the ball until the leg can reach it
+  for(i=0;i<2;i++){ var fd=_ft[i].userData; if(fd.stance && !loaded[i]){ sd=i?1:-1;
+      for(var it=0;it<40;it++){ var ddx=_ft[i].x-(sd*.092+psway), ddy=hy-_ft[i].y, ddz=_ft[i].z; if(ddx*ddx+ddy*ddy+ddz*ddz<=LEGR*LEGR*.99 || _fp[i]<=-1.25) break; _fp[i]-=.03; footAnkle(fd.x,fd.gy,fd.z,_fp[i],0,_ft[i]); } }
+    if(fd.stance) GAIT.lastPitch[i]=_fp[i]; }
+  // standing and at the crease
+  var standY=.925, creaseY=.86;
+  _fi[0].set(mixv(-.13,-.2,GAIT.c),ANK_H,mixv(0,-.04,GAIT.c)); _fi[1].set(mixv(.13,.2,GAIT.c),ANK_H,mixv(0,.12,GAIT.c));
+  var idleY=mixv(standY,creaseY,GAIT.c);
+  B2.hips.position.set(psway, mixv(idleY,hy,w), 0);
+  B2.hips.rotation.set(.04*w+.12*c, pyaw, proll, 'YXZ');
+  for(i=0;i<2;i++){ sd=i?1:-1; _gv.copy(_fi[i]).lerp(_ft[i],w); legIK(i,_gv,_fp[i]*w,mixv(sd*mixv(.09,.3,GAIT.c),_fy[i],w)); }
+  // spine leans into the walk and counter-rotates; head stays level and looks ahead
+  var lean=(.05+.015*v)*w+.26*c;
+  B2.spine.rotation.set(lean, -1.6*pyaw, -.7*proll, 'YXZ');
+  B2.neck.rotation.set(-lean*.55+.04*w, .6*pyaw, .3*proll, 'YXZ');
+  B2.head.rotation.set(.015*Math.sin(cyc*2)*w-.12*c+.04*(1-w-c), 0, 0);
+  // arms swing opposite the legs, a beat late; the bat arm swings less, elbows bend on the forward swing
+  var sw=Math.cos(cyc-.35);
+  var rS=-.04+.16*sw*w, lS=-.02-.3*sw*w, tap=Math.max(0,Math.sin(t*2.4));
+  B2.sh[0].rotation.set(mixv(mixv(-.04,-.5,GAIT.c),rS,w), 0, mixv(mixv(-.1,.22,GAIT.c),-.1,w));
+  B2.el[0].rotation.set(mixv(mixv(-.4,-.6,GAIT.c),-.38-.12*Math.max(0,-sw),w),0,0);
+  B2.sh[1].rotation.set(mixv(mixv(0,-.62,GAIT.c),lS,w), 0, mixv(mixv(.09,-.3,GAIT.c),.09,w));
+  B2.el[1].rotation.set(mixv(mixv(-.18,-.75,GAIT.c),-.18-.42*Math.max(0,sw),w),0,0);
+  B2.wr[0].rotation.set(0,0,0); B2.wr[1].rotation.set(-.1*w,0,0);
+  curl(0,.95,1); curl(1,mixv(.32,.95,c),mixv(.2,1,c));
+  B2.root.updateMatrixWorld(true);
+  // the bat: hangs from the right glove, toe forward; at the crease the toe is grounded and tapping
+  B2.batMount.getWorldPosition(_ga); batter.worldToLocal(_ga);
+  var ba=.78+.12*sw*w;
+  _gd.set(-.12,-Math.cos(ba),Math.sin(ba)).normalize();
+  _gt.set(-.04,tap*.07,.42).sub(_ga).normalize(); _gd.lerp(_gt,GAIT.c*(1-w)).normalize();
+  _gp.set(-1,0,0).lerp(_bz.set(0,0,1),GAIT.c*(1-w)).normalize();
+  _by.copy(_gd).negate(); _bz.copy(_gp).addScaledVector(_by,-_gp.dot(_by)).normalize(); _bx.crossVectors(_by,_bz);
+  _gm.makeBasis(_bx,_by,_bz); _qa.setFromRotationMatrix(_gm);
+  B2.batMount.getWorldQuaternion(_qb); batter.getWorldQuaternion(_qc); _qc.conjugate().multiply(_qb).conjugate();
+  heldBat.quaternion.copy(_qc).multiply(_qa);
+  shadowBlob.position.set(psway,.012+groundAt(0),.04);
+}
+// ---------- THE FIELD: England XI, both umpires, the non-striker ----------
+var CAST=[], STRIKER=[.35,8.7], STUMPS_S=new V(0,0,9.7), STUMPS_N=new V(0,0,-9.7);
+function yawTo(x,z,tx,tz){ return Math.atan2(tx-x,tz-z); }
+function addCast(o,x,z,face,role,name){
+  var R=makeCricketer(o); R.root.position.set(x,0,z); R.yaw=yawTo(x,z,face[0],face[1]); R.root.rotation.y=R.yaw;
+  R.role=role; R.name=name; R.ph=Math.random()*6.28; R.home=new V(x,0,z); R.tgt=new V(x,0,z); R.spd=0; R.look=face.slice(); R.vel=new V(); R.G={ph:Math.random(),L:1.3,w:0,run:0};
+  scene.add(R.root); CAST.push(R); CAST[name]=R; return R;
+}
+var ENG_SK=[0xf1d2b8,0xe8c3a3,0xd9a882,0xf3d6bf,0x9a6a48,0xeac4a4,0xc99572,0xf0cfb3,0xe2b694,0x7a4e33,0xefd0b5];
+var ENG_HAIR=[0x6b4a2e,0x2a1d15,0xb08a5a,0x3d2b1f,0x1a1411,0x8a6a45,0x4a3324,0xc9a46c,0x2a1d15,0x15110e,0x5a3f2a];
+var ENG_NO=['4','8','12','16','21','23','28','34','40','47','52'], engI=0;
+function engKit(extra){ var i=engI++, o={team:'eng', shirt:jerseyTex({num:ENG_NO[i],team:'ENGLAND',ink:'#101a33',trim:'#101a33',trim2:'#b3122e',bars:['#101a33','#b3122e','#101a33']}), skin:ENG_SK[i], hair:ENG_HAIR[i], beard:i%3===0, head:'cap', hands:'bare', sleeves:i%4===1?'long':'short'}; for(var k in extra) o[k]=extra[k]; return o; }
+addCast(engKit({head:'helmet', pads:'keeper', hands:'keeper'}),.35,11.7,STRIKER,'keeper','keeper');
+[[1.3,12.5,'slip1'],[2.25,12.35,'slip2'],[3.15,12.05,'slip3'],[5.4,10.8,'gully']].forEach(function(p){ addCast(engKit(),p[0],p[1],STRIKER,'slip',p[2]); });
+[[17,8.4,'point'],[16,-4,'cover'],[6.5,-18,'midoff'],[-6.5,-18,'midon'],[-13,27,'fine']].forEach(function(p){ addCast(engKit(),p[0],p[1],STRIKER,'ring',p[2]); });
+addCast(engKit({ball:true}),.9,-21,STRIKER,'bowler','bowler');
+function umpKit(extra){ var o={shirt:jerseyTex({bg:'#dbe6ef',ink:'#dbe6ef',trim:'#c9d6e2'}), sleeveMat:KM.umpShirt, sleeves:'long', trousers:'black', shoes:'black', head:'umpHat', hands:'bare'}; for(var k in extra) o[k]=extra[k]; return o; }
+addCast(umpKit({skin:0xe9c7a7,hair:0x8a8580}),0,-11.4,[0,9],'umpire','ump1');
+addCast(umpKit({skin:0x7a4e33,hair:0x15110e,beard:true}),-18,8.4,[0,8.4],'umpire','ump2');
+addCast({team:'ind', shirt:jerseyTex({num:'27',team:'INDIA',ink:'#14306b',bars:['#ff9933','#ffffff','#138808']}), skin:0x9a6646, hair:0x15110e, head:'helmet', pads:'bat', hands:'batGlove', bat:true},-1.05,-8.3,[-1.05,9],'partner','partner');
+var BOWLER=CAST.bowler, KEEPER=CAST.keeper, PARTNER=CAST.partner;
+
+// ---- sounds of the game: bat on ball, ball into the gloves ----
+function batTock(vol){
+  if(!soundOn||!ensureAudio()) return;
+  var t=AC.currentTime, n=Math.floor(AC.sampleRate*.06), b=AC.createBuffer(1,n,AC.sampleRate), d=b.getChannelData(0);
+  for(var i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.exp(-i/(AC.sampleRate*.006));
+  var s=AC.createBufferSource(); s.buffer=b; var bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1500; bp.Q.value=2.5;
+  var g=AC.createGain(); g.gain.value=.9*(vol||1); s.connect(bp); bp.connect(g); g.connect(master); s.start(t);
+  var o=AC.createOscillator(), og=AC.createGain(); o.frequency.setValueAtTime(980,t); o.frequency.exponentialRampToValueAtTime(620,t+.05);
+  og.gain.setValueAtTime(.35*(vol||1),t); og.gain.exponentialRampToValueAtTime(.001,t+.08); o.connect(og); og.connect(master); o.start(t); o.stop(t+.1);
+}
+function gloveThud(vol){
+  if(!soundOn||!ensureAudio()) return;
+  var t=AC.currentTime, n=Math.floor(AC.sampleRate*.09), b=AC.createBuffer(1,n,AC.sampleRate), d=b.getChannelData(0);
+  for(var i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.exp(-i/(AC.sampleRate*.012));
+  var s=AC.createBufferSource(); s.buffer=b; var lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=500;
+  var g=AC.createGain(); g.gain.value=.8*(vol||1); s.connect(lp); lp.connect(g); g.connect(master); s.start(t);
+}
+
+// ---- the ball in play ----
+var pBallMat=std({color:0xb3221c,roughness:.35,emissive:0x320503});
+var pBall=new THREE.Mesh(new THREE.SphereGeometry(.048,16,12),pBallMat); scene.add(pBall); pBall.visible=false;
+var ghosts=[]; for(var gi=0;gi<5;gi++){ var gm=new THREE.Mesh(pBall.geometry,new THREE.MeshBasicMaterial({color:0xd0382e,transparent:true,opacity:.3-gi*.055,depthWrite:false})); gm.scale.setScalar(.92-gi*.13); gm.visible=false; scene.add(gm); ghosts.push(gm); }
+var bShadow=new THREE.Mesh(new THREE.PlaneGeometry(.26,.26),shadowMat); bShadow.rotation.x=-Math.PI/2; bShadow.visible=false; scene.add(bShadow);
+var trail=[], GRAV=9.81;
+// a ball's position on a ballistic hop from A (time ta) to B (time tb)
+function hop(A,B,ta,tb,t,out){ var T=Math.max(.001,tb-ta), u=Math.max(0,Math.min(1,(t-ta)/T)), s=u*T, vy=(B.y-A.y+.5*GRAV*T*T)/T;
+  return out.set(A.x+(B.x-A.x)*u, A.y+vy*s-.5*GRAV*s*s, A.z+(B.z-A.z)*u); }
+function roll(A,B,ta,tb,t,out){ var u=Math.max(0,Math.min(1,(t-ta)/Math.max(.001,tb-ta))), e=1-(1-u)*(1-u); return out.set(A.x+(B.x-A.x)*e, .048, A.z+(B.z-A.z)*e); }
+
+// ---- the over: one ball every 20 s; four kinds of shot in turn ----
+var PERIOD=20, T_RUN=1, T_BOUND=4, T_REL=4.35, playT0=-1, ballNo=-1, BALL=null;
+var SHOTS=[ {kind:'drive', fielder:'cover'}, {kind:'defend', fielder:'gully'}, {kind:'leave'}, {kind:'drive', fielder:'midoff'} ];
+var _p1=new V(), _p2=new V(), _p3=new V(), _hp=new V();
+function handPos(R,i,out){ R.root.updateMatrixWorld(true); return R.wr[i].localToWorld(out.set(0,-.09,.02)); }
+function newBall(n){
+  var shot=SHOTS[n%SHOTS.length];
+  BALL={n:n, shot:shot, ev:{}, Pr:null, Pb:new V(.38+Math.random()*.25,.048,2.4+Math.random()*1.6), Pi:null, ti:0, fielder:shot.fielder?CAST[shot.fielder]:null};
+  BALL.Pi = shot.kind==='leave' ? new V(.42,.8,11.35) : new V(.62,.3,7.95);
+}
+// where the ball is at play time tau (and the key moments that follow from it)
+function ballAt(tau,out){
+  var B=BALL; if(!B) return null;
+  if(tau<T_REL) return null;
+  if(!B.Pr){ B.Pr=handPos(BOWLER,0,new V()); var d1=Math.hypot(B.Pb.x-B.Pr.x,B.Pb.z-B.Pr.z), d2=Math.hypot(B.Pi.x-B.Pb.x,B.Pi.z-B.Pb.z); B.tb=T_REL+d1/27; B.ti=B.tb+d2/23.5; }
+  if(tau<B.tb) return hop(B.Pr,B.Pb,T_REL,B.tb,tau,out);
+  if(tau<B.ti) return hop(B.Pb,B.Pi,B.tb,B.ti,tau,out);
+  var k=B.shot.kind;
+  if(!B.ev.hit){ B.ev.hit=1; if(k==='leave') gloveThud(.8); else { batTock(k==='drive'?1:.6); if(k==='drive') cheer(6,.25,false); } }
+  if(k==='leave'){ if(tau<B.ti+.9) return handPos(KEEPER,1,out); B.done=1; return null; }
+  var F=B.fielder;
+  if(!B.Pg){ // the ball goes to a fielder: drives fast along the turf, a defensive push dribbles to gully
+    _p1.copy(F.root.position); var dir=_p2.subVectors(B.Pi,_p1).setY(0).normalize();
+    B.Pg=new V(_p1.x+dir.x*1.5,.048,_p1.z+dir.z*1.5); var dd=B.Pg.distanceTo(B.Pi);
+    B.tg=B.ti+(k==='drive'?Math.max(1.3,dd/11):Math.max(1.9,dd/3)); B.P0=new V(B.Pi.x,.048,B.Pi.z); B.tr0=B.ti+(k==='drive'?.04:.12);
+  }
+  if(tau<B.tr0) return hop(B.Pi,B.P0,B.ti,B.tr0,tau,out);
+  if(tau<B.tg) return roll(B.P0,B.Pg,B.tr0,B.tg,tau,out);
+  B.tt=B.tg+.6;                                                    // pick up, set, throw to the keeper over the stumps
+  if(tau<B.tt) return handPos(F,0,out);
+  if(!B.Pt){ B.Pt=handPos(F,0,new V()); B.Pk=new V(.1,1.0,10.05); B.tk=B.tt+Math.max(.5,B.Pt.distanceTo(B.Pk)/21); }
+  if(tau<B.tk){ var u=(tau-B.tt)/(B.tk-B.tt), h=B.Pt.distanceTo(B.Pk)*.07; out.lerpVectors(B.Pt,B.Pk,u); out.y+=4*h*u*(1-u); return out; }
+  if(!B.ev.caught){ B.ev.caught=1; gloveThud(.6); }
+  if(tau<B.tk+.8) return handPos(KEEPER,1,out);
+  B.done=1; return null;
+}
+
+// ---- locomotion for the field: walk or run towards a target, feet planted ----
+var _lf=[new V(),new V()], _lp=[0,0];
+function castGait(R,dt,v){
+  var G=R.G, run=v>3.2?1:0;
+  G.run+=(run-G.run)*(1-Math.exp(-dt*5));
+  if(v>.06){ var f=run?(1.15+.1*v):(.7+.22*v); G.ph=(G.ph+dt*f)%1; G.L=v/f; }
+  G.w+=((v>.06?1:0)-G.w)*(1-Math.exp(-dt*7));
+  var L=G.L, beta=run?.38:.6, a=(run?.2:.24)*L, hy=.93, loaded=0;
+  for(var i=0;i<2;i++){ var sd=i?1:-1, p=(G.ph+(i?.5:0))%1, z, pitch=0, lift=0;
+    if(p<beta){ z=a-p*L; pitch=p<.08?.22*(1-p/.08):p>beta*.6?-.55*sstep((p-beta*.6)/(beta*.4)):0; if(p<beta*.7) loaded=1; }
+    else { var u=(p-beta)/(1-beta), p0=a-beta*L, m=-.5*L*(1-beta), u2=u*u, u3=u2*u;
+      z=(2*u3-3*u2+1)*p0+(u3-2*u2+u)*m+(-2*u3+3*u2)*a+(u3-u2)*m; lift=(run?.3:.1)*Math.sin(Math.PI*Math.pow(u,.8)); pitch=u<.6?-.55+.6*sstep(u/.6):.05+.2*sstep((u-.6)/.4); }
+    _lp[i]=pitch; footAnkle(sd*(run?.09:.12),0,z,pitch,lift,_lf[i]);
+    if(!run && p<beta*.75){ var dz=_lf[i].z; hy=Math.min(hy,_lf[i].y+Math.sqrt(Math.max(0,LEGR*LEGR-dz*dz))); }
+  }
+  if(run) hy=.86+.06*Math.abs(Math.cos(Math.PI*2*G.ph));
+  return hy;
+}
+function stepToward(R,dt){
+  var p=R.root.position, dx=R.tgt.x-p.x, dz=R.tgt.z-p.z, d=Math.hypot(dx,dz), sp=Math.min(R.spd, d*2.4);
+  if(d<.04||R.spd<=0) sp=0;
+  var vx=sp?dx/d*sp:0, vz=sp?dz/d*sp:0;
+  R.vel.x+=(vx-R.vel.x)*(1-Math.exp(-dt*(sp>R.vel.length()?4:6))); R.vel.z+=(vz-R.vel.z)*(1-Math.exp(-dt*6));
+  p.x+=R.vel.x*dt; p.z+=R.vel.z*dt;
+}
+function turnTo(R,yaw,dt,rate){ var d=yaw-R.yaw; d=Math.atan2(Math.sin(d),Math.cos(d)); R.yaw+=d*(1-Math.exp(-dt*(rate||5))); R.root.rotation.y=R.yaw; }
+
+// a crouch for the cordon and the keeper as the bowler runs in; the ring walks in a few paces
+function crouchAt(tau){ if(!BALL||tau<0) return 0; var ti=BALL.ti||5.05; return sstep((tau-3.5)/.45)*(1-sstep((tau-(ti+.35))/.5)); }
+var _ct=new V(), _ab=new V(), _ad=new V(), _ah=new V();
+// point a figure's bat along a direction (root space), face towards a hint
+function aimBatDir(R,dx,dy,dz,fx,fy,fz){
+  R.root.updateMatrixWorld(true);
+  _ad.set(dx,dy,dz).normalize(); _ah.set(fx,fy,fz);
+  _by.copy(_ad).negate(); _bz.copy(_ah).addScaledVector(_by,-_ah.dot(_by)).normalize(); _bx.crossVectors(_by,_bz);
+  _gm.makeBasis(_bx,_by,_bz); _qa.setFromRotationMatrix(_gm);
+  R.batMount.getWorldQuaternion(_qb); R.root.getWorldQuaternion(_qc); _qc.conjugate().multiply(_qb).conjugate();
+  R.bat.quaternion.copy(_qc).multiply(_qa);
+}
+function setUpper(R,lean,syaw,nyaw,s0,s1){
+  R.spine.rotation.set(lean*.55,syaw,0,'YXZ'); R.neck.rotation.set(-lean*.45,nyaw,0,'YXZ');
+  R.sh[0].rotation.set(s0[0],0,s0[1]); R.el[0].rotation.set(s0[2],0,0); R.sh[1].rotation.set(s1[0],0,s1[1]); R.el[1].rotation.set(s1[2],0,0);
+}
+function lerpArr(A,Bk,k){ return A.map(function(x,i){ return x+(Bk[i]-x)*k; }); }
+
+function poseCast(t,dt){
+  var playing=playT0>=0, tau=playing?(t-playT0)%PERIOD:-1, n=playing?Math.floor((t-playT0)/PERIOD):-1;
+  if(playing && n!==ballNo){ ballNo=n; newBall(n); CAST.forEach(function(R){ R.busy=0; }); }
+  var k=crouchAt(tau), F=BALL&&BALL.fielder;
+  // where everyone is heading this moment
+  CAST.forEach(function(R){
+    R.tgt.copy(R.home); R.spd=1.4; R.lookAt=STRIKER;
+    if(R.role==='ring' && tau>2.2 && tau<9.5){ _p1.set(STRIKER[0]-R.home.x,0,STRIKER[1]-R.home.z).normalize(); R.tgt.copy(R.home).addScaledVector(_p1,2.2); R.spd=1.3; }
+  });
+  if(tau>3.3 && tau<7.5){ PARTNER.tgt.set(-1.05,0,-6.9); PARTNER.spd=2.2; }
+  if(BALL && BALL.Pg && F && tau<(BALL.tt||99)){ F.tgt.copy(BALL.Pg).setY(0); F.tgt.x+=(F.root.position.x>BALL.Pg.x?.25:-.25); F.spd=6.5; F.busy=1; }
+  if(BALL && BALL.ti && tau>BALL.ti+.2 && tau<(BALL.tk||BALL.ti+2.5)+.6 && BALL.shot.kind!=='leave'){ KEEPER.tgt.set(.15,0,10.45); KEEPER.spd=3.5; KEEPER.lookAt=F?[F.root.position.x,F.root.position.z]:STRIKER; }
+  for(var nI=0;nI<CAST.length;nI++){
+    var R=CAST[nI], role=R.role, br=Math.sin(t*1.7+R.ph), sway=Math.sin(t*.45+R.ph)*.015, v;
+    // ---- the bowler is scripted: run-up, bound, delivery stride, follow-through, walk back ----
+    if(R===BOWLER && playing && tau>=T_RUN && tau<6.3){
+      var p=R.root.position, px=p.x, pz=p.z;
+      if(tau<T_BOUND){ var u=(tau-T_RUN)/(T_BOUND-T_RUN); p.set(.9,0,-21+10.4*(.442*u+.558*u*u)); }
+      else if(tau<4.45){ var u2=(tau-T_BOUND)/.45; p.set(.9,0,-10.6+1.3*(1-(1-u2)*(1-u2*.4))); }
+      else { var u3=Math.min(1,(tau-4.45)/1.35); p.set(.9+1.1*sstep(u3),0,-9.3+2.6*(1-(1-u3)*(1-u3))); }
+      v=Math.hypot(p.x-px,p.z-pz)/Math.max(dt,1e-3); R.vel.set((p.x-px)/Math.max(dt,1e-3),0,(p.z-pz)/Math.max(dt,1e-3));
+      turnTo(R,0,dt,8);
+      if(tau<T_BOUND){ var hyB=castGait(R,dt,v); poseMove(R,hyB,t); }
+      else bowlAction(R,tau-T_BOUND,dt);
+      R.handBall.visible=tau<T_REL;
+      continue;
+    }
+    if(R===BOWLER) R.handBall.visible=!playing||tau<T_REL||tau>6.3;
+    stepToward(R,dt); v=R.vel.length();
+    if(v>.3) turnTo(R,Math.atan2(R.vel.x,R.vel.z),dt,6); else { var lk=R.lookAt||R.look; turnTo(R,yawTo(R.root.position.x,R.root.position.z,lk[0],lk[1]),dt,3); }
+    var hy=castGait(R,dt,v), w=R.G.w;
+    // ---- standing poses per role (blended with the gait when moving) ----
+    var shy=.915+br*.003, fx=.14, lean=.06, neck=-.03, s0=[-.04,-.02,-.25], s1=[-.04,.02,-.25];
+    if(role==='keeper'){ shy=mixv(.86,.5,k); fx=mixv(.2,.3,k); lean=mixv(.25,.55,k); neck=mixv(-.15,-.6,k); s0=[mixv(-.35,-.95,k),.25,mixv(-.9,-.3,k)]; s1=[s0[0],-.25,s0[2]]; }
+    else if(role==='slip'){ shy=mixv(.89,.68,k); fx=mixv(.17,.27,k); lean=mixv(.12,.62,k); neck=mixv(-.05,-.62,k); s0=[mixv(-.25,-.7,k),.18,mixv(-.7,-.45,k)]; s1=[s0[0],-.18,s0[2]]; }
+    else if(role==='ring'){ s0=[mixv(-.05,-.35,k),.1,mixv(-.3,-.8,k)]; s1=[s0[0],-.1,s0[2]]; }
+    else if(role==='bowler'){ s0=[-.55,.35,-1.55]; s1=[0,-.1,-.2]; }
+    else if(role==='umpire'){ s0=[-.38,.5,-1.15]; s1=[-.38,-.5,-1.15]; lean=.02; fx=.13; }
+    else if(role==='partner'){ fx=.15; s0=[-.18,-.05,-.35]; s1=[-.05,.1,-.3]; lean=.05; }
+    // ---- fielding a ball: gather low, then a full overarm throw ----
+    var B=BALL, act=0;
+    if(B && R===F && B.tg && tau>B.tg-.35 && tau<B.tt+.5){
+      var g=sstep((tau-(B.tg-.35))/.3)*(1-sstep((tau-(B.tg+.25))/.25));
+      shy=mixv(shy,.6,g); lean=mixv(lean,.95,g); s0=lerpArr(s0,[-1.25,.15,-.2],g); s1=lerpArr(s1,[-1.0,-.1,-.3],g);
+      if(tau>B.tg+.15){ var tq=(tau-(B.tg+.15))/.6; act=1;
+        var arm = tq<.6 ? mixv(0,1.5,sstep(tq/.6)) : mixv(1.5,-2.5,sstep((tq-.6)/.25));
+        if(tq>.85) arm=mixv(-2.5,-1.0,sstep((tq-.85)/.4));
+        s0=[arm,-.25,-.3]; s1=[mixv(-.6,-1.4,sstep(tq/.6)),-.2,-.4]; lean=mixv(.15,.5,sstep((tq-.6)/.4)); }
+    }
+    if(R===KEEPER && B){ var tc=B.shot.kind==='leave'?B.ti:(B.tk||-9), kc=1-Math.min(1,Math.abs(tau-tc)/.35);
+      if(kc>0){ s0=lerpArr(s0,[-1.3,.2,-.25],kc); s1=lerpArr(s1,[-1.3,-.2,-.25],kc); } }
+    // blend standing pose and gait
+    R.hips.position.set(sway*(1-w), mixv(shy,hy,w), 0); R.hips.rotation.set(lean*.45*(1-w)+.05*w+.12*R.G.run, sway*2*(1-w), -sway*1.2*(1-w), 'YXZ');
+    var sw=Math.cos(Math.PI*2*R.G.ph-.35), runA=R.G.run;
+    var gs0=[mixv(.16*sw,.75*sw,runA),-.06,mixv(-.3,-1.5,runA)], gs1=[mixv(-.3*sw,-.75*sw,runA),.06,mixv(-.3,-1.5,runA)];
+    if(!act){ s0=lerpArr(s0,gs0,w); s1=lerpArr(s1,gs1,w); }
+    setUpper(R,mixv(lean,.06+.18*runA,w),0,0,s0,s1); R.neck.rotation.x=mixv(neck-lean*.4,-.05,w); R.head.rotation.set(0,Math.sin(t*.3+R.ph)*.12*(1-w),0);
+    for(var i=0;i<2;i++){ var sd=i?1:-1; _ct.set(sd*fx,ANK_H,0).lerp(_lf[i],w); legIK(i,_ct,_lp[i]*w,sd*.18*(1-w),R); }
+    if(R.fing[0].length){ curl(0,.95,1,R); curl(1,.4,.3,R); }
+    if(R.bat) aimBatDir(R,-.1,-1,.3,-1,0,0);
+  }
+  // the ball
+  var bpos=playing?ballAt(tau,_p3):null;
+  pBall.visible=!!bpos; bShadow.visible=!!bpos;
+  if(bpos){ pBall.position.copy(bpos); bShadow.position.set(bpos.x,.016,bpos.z); var sh=Math.max(.35,1-bpos.y*.25); bShadow.scale.set(sh,sh,sh);
+    trail.unshift(bpos.clone()); if(trail.length>6) trail.length=6; } else trail.length=0;
+  ghosts.forEach(function(gm,i){ var q=trail[i+1]; gm.visible=!!q && !!bpos && trail[0].distanceTo(q)>.05; if(q) gm.position.copy(q); });
+}
+function poseMove(R,hy,t){
+  var w=R.G.w, sw=Math.cos(Math.PI*2*R.G.ph-.35), runA=R.G.run;
+  R.hips.position.set(0,hy,0); R.hips.rotation.set(.05+.12*runA,0,0,'YXZ');
+  setUpper(R,.06+.2*runA,0,0,[mixv(.16*sw,.8*sw,runA),-.06,mixv(-.3,-1.5,runA)],[mixv(-.3*sw,-.8*sw,runA),.06,mixv(-.3,-1.5,runA)]);
+  for(var i=0;i<2;i++) legIK(i,_lf[i],_lp[i],0,R);
+}
+// right-arm over the wicket: bound, back-foot contact side-on, front arm high, the bowling arm windmills over the top
+function bowlAction(R,td,dt){
+  var K=[ // td, hipY, hipsYaw, spineYaw, lean, [frontFoot x,y,z], [backFoot x,y,z], bowlArm x, bowlArm z, bowlElbow, frontArm x, frontArm z
+    [0,   .9,  0,   0,  .15, [.08,.1,.3],  [-.08,.25,-.35], -.6, .1, -1.4, -.8, .1],
+    [.15, .98,-.6, -.4, -.05,[.1,.32,.35], [-.06,.12,-.1],  -.9, .2, -1.6, -2.7,-.1],
+    [.25, .9, -.9, -.6, -.2, [.12,.2,.55], [-.05,ANK_H,0],  1.0, .15, -.05,-2.9,-.15],
+    [.33, .86,-.3, -.1, .2,  [.12,ANK_H,.8],[-.06,.1,-.25],  3.1, .05,  0,  -1.2,-.2],
+    [.36, .86, .0,  .1, .35, [.12,ANK_H,.8],[-.06,.16,-.3],  3.75,.15,  0,  -.4,-.2],
+    [.45, .84, .35, .35,.7,  [.12,ANK_H,.75],[-.04,.35,-.1], 5.6, .55, -.3,  .4,-.1],
+    [.7,  .88, .2,  .2, .45, [.1,ANK_H,.4], [-.08,.2,.2],   6.0, .4,  -.5, .1,-.05]
+  ];
+  var a=K[0], b=K[K.length-1], u=0;
+  for(var j=0;j<K.length-1;j++){ if(td>=K[j][0] && td<K[j+1][0]){ a=K[j]; b=K[j+1]; u=sstep((td-a[0])/(b[0]-a[0])); break; } }
+  if(td>=K[K.length-1][0]){ a=b; u=0; }
+  function m(i){ return a[i]+(b[i]-a[i])*u; } function mv(i,o){ return o.set(a[i][0]+(b[i][0]-a[i][0])*u, a[i][1]+(b[i][1]-a[i][1])*u, a[i][2]+(b[i][2]-a[i][2])*u); }
+  if(td>.45){ var hyF=castGait(R,dt,Math.max(.1,R.vel.length())), wf=sstep((td-.55)/.4); }
+  R.hips.position.set(0,m(1),0); R.hips.rotation.set(.05,m(2),0,'YXZ');
+  setUpper(R,m(4),m(3),-m(2)-m(3),[m(7),m(8),m(9)],[m(10),m(11),-.15]);
+  mv(5,_p1); mv(6,_p2);
+  if(td>.55 && wf){ _p1.lerp(_lf[1],wf); _p2.lerp(_lf[0],wf); R.hips.position.y=mixv(m(1),hyF,wf); }
+  legIK(1,_p1,0,.1,R); legIK(0,_p2,_p2.y>ANK_H+.02?-.5:0,-.2,R);
+}
+
+// ---- the striker at the crease: side-on stance, a shot at every ball ----
+var BK={ // hipY, lean, spineYaw, neckYaw, frontFoot[x,z], backFoot[x,z], right arm[x,z,el], left arm[x,z,el], bat dir[x,y,z], bat face[x,y,z]
+  stance:  [.87,.3,  0,  1.15,[.24,0],  [-.2,0], [-.55,.35,-.5], [-.5,-.45,-.45], [.08,-1,.28],  [1,0,.3]],
+  back:    [.87,.26,-.22,1.25,[.26,0],  [-.2,0], [-1.15,.5,-1.0],[-.95,-.65,-.75],[-.55,.75,.15],[0,.2,1]],
+  impact:  [.8, .45, .3, 1.0, [.66,.12], [-.24,0],[-.75,.3,-.15], [-.8,-.5,-.3],  [.3,-1,.18],  [1,0,0]],
+  follow:  [.82,.3,  .6, .85, [.66,.12], [-.22,.02],[-2.3,.35,-.5],[-2.1,-.55,-.6], [.35,.85,-.5], [0,1,0]],
+  defend:  [.79,.5,  .25,1.05,[.62,.1],  [-.24,0],[-.6,.28,-.1],  [-.75,-.5,-.35],[.18,-1,.12],  [1,-.2,0]],
+  leave:   [.88,.22,-.1, 1.15,[.42,.05], [-.2,0], [-2.6,.25,-.9], [-2.5,-.3,-.8], [-.25,.95,.05],[0,0,1]]
+};
+function blendKey(A,Bk,k){ return A.map(function(x,i){ return Array.isArray(x)?x.map(function(y,j){ return y+(Bk[i][j]-y)*k; }):x+(Bk[i]-x)*k; }); }
+function strikerKey(tau,t){
+  var P=BK.stance.slice(); if(tau<0||!BALL) return tapKey(P,t);
+  var ti=BALL.ti||5.05, kind=BALL.shot.kind;
+  if(tau<ti-.65) return tapKey(P,t);
+  if(tau<ti-.3) return blendKey(BK.stance,BK.back,sstep((tau-(ti-.65))/.35));
+  if(kind==='leave'){ if(tau<ti) return blendKey(BK.back,BK.leave,sstep((tau-(ti-.3))/.25)); if(tau<ti+.9) return BK.leave; return blendKey(BK.leave,BK.stance,sstep((tau-(ti+.9))/.8)); }
+  var hit=kind==='drive'?BK.impact:BK.defend;
+  if(tau<ti) return blendKey(BK.back,hit,sstep((tau-(ti-.3))/.3));
+  if(kind==='defend'){ if(tau<ti+.8) return hit; return blendKey(hit,BK.stance,sstep((tau-(ti+.8))/.8)); }
+  if(tau<ti+.3) return blendKey(hit,BK.follow,sstep((tau-ti)/.3));
+  if(tau<ti+1.1) return BK.follow;
+  return blendKey(BK.follow,BK.stance,sstep((tau-(ti+1.1))/.8));
+}
+function tapKey(P,t){ var tp=Math.max(0,Math.sin(t*2.4)); P[8]=[.08,-1+tp*.12,.28-tp*.1]; return P; }
+function poseStriker(t,routeYaw){
+  var c=GAIT.c, tau=playT0>=0?(t-playT0)%PERIOD:-1, P=strikerKey(tau,t);
+  var d=Math.PI/2-routeYaw; d=Math.atan2(Math.sin(d),Math.cos(d)); batter.rotation.y=routeYaw+d*c;
+  B2.hips.position.set(0,P[0],0); B2.hips.rotation.set(P[1]*.4,P[2]*.5,0,'YXZ');
+  B2.spine.rotation.set(P[1]*.6,P[2]*.5,0,'YXZ'); B2.neck.rotation.set(-P[1]*.5,P[3],0,'YXZ'); B2.head.rotation.set(-.1,.2,0);
+  _ct.set(P[4][0],ANK_H,P[4][1]); legIK(1,_ct,0,.7,B2); _ct.set(P[5][0],ANK_H,P[5][1]); legIK(0,_ct,0,.05,B2);
+  B2.sh[0].rotation.set(P[6][0],0,P[6][1]); B2.el[0].rotation.set(P[6][2],0,0); B2.sh[1].rotation.set(P[7][0],0,P[7][1]); B2.el[1].rotation.set(P[7][2],0,0);
+  B2.wr[0].rotation.set(0,0,0); B2.wr[1].rotation.set(0,0,0);
+  curl(0,.95,1); curl(1,.95,1);
+  aimBatDir(B2,P[8][0],P[8][1],P[8][2],P[9][0],P[9][1],P[9][2]);
+  shadowBlob.position.set(0,.012,0);
 }
 function walkCamera(){
   var back=2.7;
@@ -1930,6 +2438,7 @@ function frame(){
   sm.x+=(mouse.x-sm.x)*.05; sm.y+=(mouse.y-sm.y)*.05;
   var show=placeCamera(dt); placeBall(dt,show);
   if(mode!=='live') updateArms(clock.elapsedTime);
+  poseCast(clock.elapsedTime,dt);
   renderer.render(scene,camera);
 }
 function resize(){ camera.aspect=innerWidth/innerHeight; camera.fov = camera.aspect<1 ? 68 : 55; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight,false); if(reduce) frame(); }
